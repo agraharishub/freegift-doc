@@ -61,9 +61,9 @@ freegift-doc/
 
 | Your storefront                    | Copy this folder (from this repository) | To this location                                         | Steps       |
 | ---------------------------------- | --------------------------------------- | -------------------------------------------------------- | ----------- |
-| Edge Delivery Services (EDS)       | `blocks/commerce-free-gift/`            | `<storefront-repo>/blocks/commerce-free-gift/`           | Section 8.1 |
-| Luma (PaaS)                        | `luma/Freegift/`                        | `<magento-root>/app/code/Eighteentec/Freegift/`          | Section 8.2 |
-| Headless (custom frontend)         | Nothing                                 | Call the two endpoints from section 6.1 directly         | Section 8   |
+| Edge Delivery Services (EDS)       | `blocks/commerce-free-gift/`            | `<storefront-repo>/blocks/commerce-free-gift/`           | Section 7.1 |
+| Luma (PaaS)                        | `luma/Freegift/`                        | `<magento-root>/app/code/Eighteentec/Freegift/`          | Section 7.2 |
+| Headless (custom frontend)         | Nothing                                 | Call the two endpoints from section 6.1 directly         | Section 7   |
 
 Copy the folder and its contents, not the parent folder. Do not copy `luma/` into an EDS repository or `blocks/` into Magento. Each storefront requires only its own folder.
 
@@ -127,11 +127,24 @@ before choosing.
 1. Acquire the Free Gift Engine app from Adobe Exchange and deploy it with the webhook key and database region
    (sections 3 and 5.1)
 2. In Commerce Admin → **Apps → App Management**, associate, configure and install the app (sections 5.2 to 5.4)
-3. Register the price webhook (section 6)
-4. Create and sync your first rule (section 7)
-5. Add the gift picker to your storefront (section 8): copy `blocks/commerce-free-gift/` into your EDS repository,
-   or `luma/Freegift/` into `app/code/Eighteentec/Freegift/` on Luma (section 2.3)
-6. Check everything with the list in section 9
+3. Copy the endpoint URLs and register the price webhook (section 6):
+   - EDS or headless: create the webhook subscription by hand (section 6.2)
+   - Luma (PaaS): do **not** create it. The `Eighteentec_Freegift` module registers it in step 4
+4. Connect your storefront with the endpoint URLs from step 3 (section 7):
+   - EDS: copy `blocks/commerce-free-gift/` into your storefront repository and publish (section 7.1)
+   - Luma (PaaS): copy `luma/Freegift/` into `app/code/Eighteentec/Freegift/`, enable it and configure it (section 7.2)
+5. Create and sync your first rule (section 8)
+6. Test on the storefront and check everything with the list in section 9
+
+Follow the steps in this order. Each step uses something the step before it produced:
+
+| Step | Needs                                                                           |
+| ---- | ------------------------------------------------------------------------------- |
+| 2    | The app deployed in step 1                                                      |
+| 3    | The app **Installed** in step 2, so **Apps → FreeGift Engine → Settings** shows the endpoint URLs |
+| 4    | The endpoint URLs from step 3                                                   |
+| 5    | The app installed (step 2) and the storefront connected (step 4), so the rule can be tested as soon as it is synced |
+| 6    | Steps 1 to 5 finished                                                           |
 
 ## 5. Install the App
 
@@ -182,10 +195,17 @@ The app makes no Commerce calls until the base URL is saved here. Credentials ar
 
 ## 6. Register the Price Webhook
 
-This webhook prices gift lines at 0. Without it, gifts are added to the cart at full price.
+This webhook prices gift lines at 0. Without it, gifts are added to the cart at full price. Who registers it depends
+on your storefront:
 
-Luma (PaaS) with the `Eighteentec_Freegift` module (section 8.2): skip section 6.2. The module registers the webhook
-itself from its `etc/webhooks.xml`. Do not create a second subscription, or the price hook runs twice.
+| Storefront                          | Section 6.1 (copy URLs) | Section 6.2 (create webhook)                                                          |
+| ----------------------------------- | ----------------------- | ------------------------------------------------------------------------------------- |
+| EDS (SaaS or PaaS)                  | Yes                     | **Yes.** Register it by hand                                                          |
+| Headless (SaaS or PaaS)             | Yes                     | **Yes.** Register it by hand                                                          |
+| Luma (PaaS) with `Eighteentec_Freegift` | Yes                 | **No. Skip it.** The module registers the webhook itself from its `etc/webhooks.xml` (section 7.2 step 4) |
+
+Luma: do not create a second subscription in **System → Webhooks**. Two subscriptions on the same method make the price
+hook run twice per totals calculation.
 
 ### 6.1 Copy the Endpoint URLs
 
@@ -195,8 +215,8 @@ itself from its `etc/webhooks.xml`. Do not create a second subscription, or the 
 | Endpoint                                                   | Used in     |
 | ---------------------------------------------------------- | ----------- |
 | Price webhook (`…/CustomMenu/freegift-webhook`)            | Section 6.2 |
-| Totals collector (`…/CustomMenu/total-collector-freegift`) | Section 8   |
-| Validate add (`…/CustomMenu/validate-add`)                 | Section 8   |
+| Totals collector (`…/CustomMenu/total-collector-freegift`) | Section 7   |
+| Validate add (`…/CustomMenu/validate-add`)                 | Section 7   |
 
 ### 6.2 Create the Webhook Subscription
 
@@ -219,50 +239,26 @@ itself from its `etc/webhooks.xml`. Do not create a second subscription, or the 
 
 3. Click **Save**
 
-## 7. Create Your First Rule
+## 7. Connect Your Storefront
 
-### 7.1 Turn the Engine On
+| Storefront                            | Folder from this repository | Section | Price webhook                   |
+| ------------------------------------- | --------------------------- | ------- | ------------------------------- |
+| Edge Delivery Services (SaaS or PaaS) | `blocks/`                   | 7.1     | Registered by hand (section 6.2) |
+| Luma (PaaS)                           | `luma/`                     | 7.2     | Registered by the module        |
 
-1. Go to **Apps → FreeGift Engine → Settings**
-2. Make sure **Free Gift Engine** is Enabled and click **Save**. It is on by default
+**Before you start**, the app must show **Installed** (section 5.4) and you need the three endpoint URLs from section
+6.1. EDS and headless stores must also have created the price webhook (section 6.2).
 
-### 7.2 Create a Rule
+Finish this section before creating rules in section 8. On Luma, the module must be both **enabled** (section 7.2
+step 2) and **configured** (step 3); with any App Builder Endpoints field blank, it stays off without showing an
+error. Until a rule is synced in section 8, the storefront shows no gift popup: that is expected at this point.
 
-1. Go to **Overview → Buy N items, get a free gift → Create** (or **Rules → New rule**)
-2. Fill in:
-   - Name: `Test – buy 2 get 1`
-   - Enabled: on
-   - Priority: `0`. It is fixed at 0, so the gift is offered once per cart: the popup shows until the customer claims
-     it, then stops
-   - Store scope / Customer groups: leave empty (all)
-   - Minimum quantity: `2`
-   - Free gift quantity: `1`
-   - Gift product pool: search for your gift product and tick it
-3. Click **Save**
-
-### 7.3 Sync the Rule
-
-1. In **Rules**, click **Sync** on the new rule
-2. The app adds a custom option titled **Variant** to each gift product, or reuses it if it already exists
-3. The button changes to **Synced** and the status becomes **Active**
-
-Click **Sync** again every time you add gift products to a rule.
-
-## 8. Connect Your Storefront
-
-| Storefront                            | Folder from this repository | Section |
-| ------------------------------------- | --------------------------- | ------- |
-| Edge Delivery Services (SaaS or PaaS) | `blocks/`                   | 8.1     |
-| Luma (PaaS)                           | `luma/`                     | 8.2     |
-
-### 8.1 Edge Delivery Services (`blocks/` folder)
+### 7.1 Edge Delivery Services (`blocks/` folder)
 
 Make these changes in your EDS storefront repository (the one based on the Adobe Commerce boilerplate), not in
 Commerce and not in the app.
 
-**Before you start**, check that your storefront repository already has these boilerplate pieces. The block imports
-them:
-
+**Before you start**, check that your storefront repository already has these boilerplate pieces. 
 | Required in your storefront repository          | Used for                                  |
 | ----------------------------------------------- | ----------------------------------------- |
 | Cart drop-in `@dropins/storefront-cart` 3.x     | `refreshCart()` and the `cart/data` event |
@@ -363,7 +359,7 @@ git push origin main
 
 Preview at `https://<branch>--<repo>--<owner>.aem.page/cart`, then publish to `.aem.live`.
 
-### 8.2 Luma (PaaS): `luma/` folder, Eighteentec_Freegift Module
+### 7.2 Luma (PaaS): `luma/` folder, Eighteentec_Freegift Module
 
 For Adobe Commerce 2.4.7 or later with PHP 8.1 to 8.4. The module shows the gift popup on Luma, calls the app from the
 server, registers the price webhook and prices the gift line at 0.
@@ -484,62 +480,127 @@ Or in Commerce Admin: **System → Cache Management → Flush Magento Cache**.
 The Commerce API base URL from section 5.3 must point at this same Commerce instance. Otherwise every check fails with
 _Requested store is not found_ or _Could not find a cart_.
 
+## 8. Create Your First Rule
+
+**Before you start**, the app must be installed and its Admin pages must open:
+
+- [ ] **Apps → App Management** shows the app card as **Installed**, not Partially Installed or Failed (section 5.4)
+- [ ] **Apps → FreeGift Engine → Settings** opens and shows the three Endpoint URLs
+- [ ] **Rules → New rule** loads your customer groups and store views. If they stay empty, the Commerce API Base URL or
+      (PaaS) the Integration credentials in section 5.3 are wrong. Fix them before creating rules
+- [ ] Your storefront is connected (section 7): the EDS block is published, or the Luma module is enabled and
+      configured
+
+Rules cannot be saved or synced until the first three are true. Once the rule is synced (section 8.3), the gift popup
+appears on the storefront straight away, so you can go on to section 9.
+
+### 8.1 Turn the Engine On
+
+1. Go to **Apps → FreeGift Engine → Settings**
+2. Make sure **Free Gift Engine** is Enabled and click **Save**. It is on by default
+
+### 8.2 Create a Rule
+
+1. Go to **Overview → Buy N items, get a free gift → Create** (or **Rules → New rule**)
+2. Fill in:
+   - Name: `Test – buy 2 get 1`
+   - Enabled: on
+   - Priority: `0`. It is fixed at 0, so the gift is offered once per cart: the popup shows until the customer claims
+     it, then stops
+   - Store scope / Customer groups: leave empty (all)
+   - Minimum quantity: `2`
+   - Free gift quantity: `1`
+   - Gift product pool: search for your gift product and tick it
+3. Click **Save**
+
+### 8.3 Sync the Rule
+
+1. In **Rules**, click **Sync** on the new rule
+2. The app adds a custom option titled **Variant** to each gift product, or reuses it if it already exists
+3. The button changes to **Synced** and the status becomes **Active**
+
+Click **Sync** again every time you add gift products to a rule.
+
 ## 9. Verify Installation
+
+Check in the same order as the installation.
+
+**App (section 5)**
 
 - [ ] App Management shows the app as **Installed**
 - [ ] **Apps → FreeGift Engine** opens with Overview, Rules, Gift Products, Settings and User Guide
-- [ ] **Rules → New rule** loads customer groups and store views from Commerce
+
+**Endpoint URLs and price webhook (section 6)**
+
 - [ ] **Settings → Endpoint URLs** shows three URLs
-- [ ] The `item_prices` webhook subscription is **Active** (not needed with the PaaS module)
-- [ ] The first rule is **Synced** and **Active**
+- [ ] EDS or headless: the `zero_gift_prices` subscription you created in section 6.2 is **Active**. Luma: there is no
+      manual subscription. The module's webhook is checked in the Storefront group below
+
+**Storefront (section 7)**
+
 - [ ] EDS: `blocks/commerce-free-gift/` is published and `config.json` has the `free-gift` keys
 - [ ] Luma: `bin/magento module:status Eighteentec_Freegift` says enabled, and `bin/magento webhooks:list` shows
       `eighteentec_freegift_price_capture`
-- [ ] On the storefront, as a guest, adding 2 items opens the gift picker
+
+**Rule (section 8)**
+
+- [ ] **Rules → New rule** loads customer groups and store views from Commerce
+- [ ] The first rule is **Synced** and **Active**
+
+**End-to-end test on the storefront**
+
+- [ ] As a guest, adding 2 items opens the gift picker
 - [ ] The chosen gift is its own cart line, marked **Free**, with a **0.00** line total
 - [ ] Lowering the quantity to 1 removes the gift automatically
 - [ ] The same works for a logged-in shopper
-- [ ] PaaS module: the gift line is also **0.00** in **Customers → _customer_ → Manage Shopping Cart**
+- [ ] Luma: the gift line is also **0.00** in **Customers → _customer_ → Manage Shopping Cart**
 
 ## 10. Troubleshooting
 
-| Problem                                                                                  | Fix                                                                                                 |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| App not listed in App Management                                                         | In Adobe Exchange → Manage, check the environment is **Deployed** in the same organization          |
-| PaaS: no **Apps** or **FreeGift Engine** menu                                            | On 2.4.5 to 2.4.7, install Admin UI SDK 4.2.0 or later (section 2.1), then flush the cache          |
-| Menu **Apps → FreeGift Engine** missing                                                  | The installation did not finish (section 5.4), or the browser cache is stale. Reload Commerce Admin |
-| Install fails: _DB_REGION is not set_                                | Set `DB_REGION` on the environment in Adobe Exchange (section 3.4), redeploy, then **Retry Installation** |
-| Install fails: _The database for this workspace is in region 'X', but 'Y' is set in DB_REGION_ | The database already exists in region X and is never moved. Set `DB_REGION` to X, redeploy, then retry |
-| Install fails: `Database provisioning timed out`                                         | Click **Retry Installation**. The first set-up can take longer                                      |
-| `COMMERCE_BASE_URL is not set in the business configuration`                             | Complete section 5.3                                                                                |
-| `COMMERCE_BASE_URL is missing the tenant id`                                             | The SaaS URL must end in `/[tenant-id]/`                                                            |
-| Customer groups / store views do not load                                                | Wrong base URL, or (PaaS) wrong Integration credentials or missing API access (section 3.3)         |
-| **Sync** fails: _Custom options could not be created_                                    | PaaS: the Integration needs write access to Catalog → Products. The gift must be a simple product   |
-| Rule stays **Inactive**                                                                  | Not synced, or a gift product was added after the last Sync. Click **Sync**                         |
-| No gift picker; console says URL not configured                                          | The `free-gift` keys are missing or in the wrong place (section 8.1 step 3)                         |
-| No gift picker; request returns `{}`                                                     | The engine is paused (Settings)                                                                     |
-| No gift picker; `eligible: false`                                                        | Check the rule's dates, store scope, customer groups and min cart amount, and that `Store` matches  |
-| Gift added at full price                                                                 | The webhook is missing or inactive (section 6.2), or the public key is wrong or was regenerated     |
-| Checkout shows _Could not apply the free gift price._                                    | Commerce could not reach the price webhook. Check the URL against section 6.1                       |
-| PaaS: _Requested store is not found_ / _Could not find a cart_                           | The base URL points at another Commerce instance, or the store code is wrong                        |
-| PaaS: `403` or redirect on `/freegift/cart/*`                                            | Missing form key. Make sure `Magento_PageCache` is enabled and flush the cache                      |
-| EDS: console error `Failed to fetch dynamically imported module …/commerce-free-gift.js`   | The block is not at `blocks/commerce-free-gift/` in the storefront repository, or not pushed (section 8.1) |
-| Luma: `Module 'Eighteentec_Freegift' was not found`                                      | `registration.php` is not at `app/code/Eighteentec/Freegift/registration.php`. Fix the path (section 8.2 step 1) |
-| Luma: no popup and nothing in the log                                                    | One of the **App Builder Endpoints** fields is blank (section 8.2 step 3)                           |
-| PaaS module: anything else                                                               | Turn on **Debug Logging** in the module settings and read `var/log/eighteentec_freegift.log`        |
+Problems are grouped in installation order.
+
+| Step                  | Problem                                                                                  | Fix                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| App (5)               | App not listed in App Management                                                         | In Adobe Exchange → Manage, check the environment is **Deployed** in the same organization          |
+| App (5)               | PaaS: no **Apps** or **FreeGift Engine** menu                                            | On 2.4.5 to 2.4.7, install Admin UI SDK 4.2.0 or later (section 2.1), then flush the cache          |
+| App (5)               | Menu **Apps → FreeGift Engine** missing                                                  | The installation did not finish (section 5.4), or the browser cache is stale. Reload Commerce Admin |
+| App (5)               | Install fails: _DB_REGION is not set_                                                    | Set `DB_REGION` on the environment in Adobe Exchange (section 3.4), redeploy, then **Retry Installation** |
+| App (5)               | Install fails: _The database for this workspace is in region 'X', but 'Y' is set in DB_REGION_ | The database already exists in region X and is never moved. Set `DB_REGION` to X, redeploy, then retry |
+| App (5)               | Install fails: `Database provisioning timed out`                                         | Click **Retry Installation**. The first set-up can take longer                                      |
+| App (5)               | `COMMERCE_BASE_URL is not set in the business configuration`                             | Complete section 5.3                                                                                |
+| App (5)               | `COMMERCE_BASE_URL is missing the tenant id`                                             | The SaaS URL must end in `/[tenant-id]/`                                                            |
+| Webhook (6)           | Gift added at full price                                                                 | EDS or headless: the webhook is missing or inactive (section 6.2). Luma: see the module rows below. Or the public key is wrong or was regenerated (section 3.1) |
+| Webhook (6)           | Checkout shows _Could not apply the free gift price._                                    | Commerce could not reach the price webhook. Check the URL against section 6.1                       |
+| Storefront (7.1)      | EDS: console error `Failed to fetch dynamically imported module …/commerce-free-gift.js` | The block is not at `blocks/commerce-free-gift/` in the storefront repository, or not pushed (section 7.1) |
+| Storefront (7.1)      | EDS: no gift picker; console says URL not configured                                     | The `free-gift` keys are missing or in the wrong place (section 7.1 step 3)                         |
+| Storefront (7.2)      | Luma: `Module 'Eighteentec_Freegift' was not found`                                      | `registration.php` is not at `app/code/Eighteentec/Freegift/registration.php`. Fix the path (section 7.2 step 1) |
+| Storefront (7.2)      | Luma: no popup and nothing in the log                                                    | One of the **App Builder Endpoints** fields is blank (section 7.2 step 3)                           |
+| Storefront (7.2)      | Luma: gift added at full price                                                           | Adobe Commerce Webhooks is missing, or `eighteentec_freegift_price_capture` is not in `bin/magento webhooks:list` (section 7.2 step 4) |
+| Storefront (7.2)      | Luma: `403` or redirect on `/freegift/cart/*`                                            | Missing form key. Make sure `Magento_PageCache` is enabled and flush the cache                      |
+| Storefront (7.2)      | Luma: anything else                                                                      | Turn on **Debug Logging** in the module settings and read `var/log/eighteentec_freegift.log`        |
+| Rule (8)              | Customer groups / store views do not load                                                | Wrong base URL (section 5.3), or (PaaS) wrong Integration credentials or missing API access (section 3.3) |
+| Rule (8)              | **Sync** fails: _Custom options could not be created_                                    | PaaS: the Integration needs write access to Catalog → Products. The gift must be a simple product   |
+| Rule (8)              | Rule stays **Inactive**                                                                  | Not synced, or a gift product was added after the last Sync. Click **Sync**                         |
+| End-to-end test (9)   | No gift picker; request returns `{}`                                                     | The engine is paused (section 8.1)                                                                  |
+| End-to-end test (9)   | No gift picker; `eligible: false`                                                        | Check the rule's dates, store scope, customer groups and min cart amount, and that `Store` matches  |
+| End-to-end test (9)   | PaaS: _Requested store is not found_ / _Could not find a cart_                           | The base URL points at another Commerce instance, or the store code is wrong                        |
 
 ## 11. Uninstall
 
-Uninstalling **deletes all your rules**. Note down any rules you want to keep first.
+Uninstalling **deletes all your rules**. Note down any rules you want to keep first. Remove things in the reverse order
+of installation:
 
-1. Commerce Admin → **System → Webhooks → Webhooks Subscriptions**: delete the `zero_gift_prices` subscription
-2. Remove the storefront integration:
+1. **Storefront (section 7):**
    - EDS: delete `blocks/commerce-free-gift/`, remove the import and `initFreeGift()` call from
      `blocks/commerce-cart/commerce-cart.js` and `blocks/commerce-mini-cart/commerce-mini-cart.js`, remove the
      `free-gift` keys from `config.json`, then push
    - Luma: `bin/magento module:disable Eighteentec_Freegift`, delete `app/code/Eighteentec/Freegift/`, then run
-     `bin/magento setup:upgrade && bin/magento setup:di:compile && bin/magento cache:flush`
-3. **Apps → App Management** → app card → **Uninstall**. This removes the rule database and the Admin menu entry
+     `bin/magento setup:upgrade && bin/magento setup:di:compile && bin/magento cache:flush`. This also removes the
+     module's price webhook
+2. **Price webhook (section 6.2), EDS or headless only:** Commerce Admin → **System → Webhooks → Webhooks
+   Subscriptions**: delete the `zero_gift_prices` subscription
+3. **App (section 5):** **Apps → App Management** → app card → **Uninstall**. This removes the rule database and the
+   Admin menu entry
 4. Optional: remove the **Variant** custom option from your gift products
 
 ## 12. Privacy and Security
