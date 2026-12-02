@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <type name="Eighteentec\Freegift\Logger\Handler">
+        <arguments>
+            <argument name="filesystem" xsi:type="object">Magento\Framework\Filesystem\Driver\File</argument>
+        </arguments>
+    </type>
+
+    <type name="Eighteentec\Freegift\Logger\Logger">
+        <arguments>
+            <argument name="name" xsi:type="string">EighteentecFreegift</argument>
+            <argument name="handlers" xsi:type="array">
+                <item name="debug" xsi:type="object">Eighteentec\Freegift\Logger\Handler</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        The price observer runs in every area. Its session-backed collaborators are only
+        touched on the storefront, so proxy them: admin, REST and GraphQL requests must not
+        start a storefront checkout session just to collect totals.
+    -->
+    <type name="Eighteentec\Freegift\Model\GiftItemPrice">
+        <arguments>
+            <argument name="selectedGiftStorage" xsi:type="object">Eighteentec\Freegift\Model\SelectedGiftStorage\Proxy</argument>
+            <argument name="cartContext" xsi:type="object">Eighteentec\Freegift\Model\CartContext\Proxy</argument>
+        </arguments>
+    </type>
+
+</config>

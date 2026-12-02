@@ -1,0 +1,29 @@
+{
+    "name": "eighteentec/module-freegift",
+    "description": "Free gift promotion driven by Adobe App Builder out-of-process totals collector",
+    "type": "magento2-module",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "18th Digitech"
+        }
+    ],
+    "require": {
+        "php": "~8.1.0||~8.2.0||~8.3.0||~8.4.0",
+        "magento/framework": "*",
+        "magento/module-checkout": "*",
+        "magento/module-quote": "*",
+        "magento/module-customer": "*",
+        "magento/module-store": "*",
+        "magento/module-integration": "*",
+        "magento/module-config": "*"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "Eighteentec\\Freegift\\": ""
+        }
+    }
+}

@@ -1,0 +1,49 @@
+<!--
+/**
+ * Eighteentec_Freegift
+ *
+ * @copyright Copyright (c) 18th Digitech
+ */
+-->
+<div class="eighteen-freegift__root">
+    <div class="eighteen-freegift__content" style="display: none;" data-bind="afterRender: initModal">
+        <p class="eighteen-freegift__subtitle" data-bind="text: subtitle"></p>
+
+        <ul class="eighteen-freegift__list" data-bind="foreach: gifts">
+            <li class="eighteen-freegift__item"
+                data-bind="css: {'_selected': $parent.selectedSku() === sku},
+                           click: $parent.selectGift.bind($parent)">
+                <label class="eighteen-freegift__label">
+                    <input type="radio"
+                           class="radio eighteen-freegift__radio"
+                           name="eighteen-freegift-sku"
+                           data-bind="value: sku, checked: $parent.selectedSku"/>
+                    <span class="eighteen-freegift__info">
+                        <span class="eighteen-freegift__name" data-bind="text: name"></span>
+                        <span class="eighteen-freegift__sku" data-bind="text: $parent.formatSku($data)"></span>
+                    </span>
+                </label>
+                <span class="eighteen-freegift__badge" data-bind="i18n: 'FREE'"></span>
+            </li>
+        </ul>
+
+        <div class="message error eighteen-freegift__error"
+             style="display: none;"
+             data-bind="visible: errorMessage(), text: errorMessage()"></div>
+
+        <div class="eighteen-freegift__actions">
+            <button type="button"
+                    class="action primary eighteen-freegift__submit"
+                    data-bind="click: addGift, enable: canSubmit, css: {'_disabled': !canSubmit()}">
+                <span data-bind="text: isLoading() ? $t('Adding your free gift...') : $t('Add free gift to cart')"></span>
+            </button>
+        </div>
+    </div>
+
+    <button type="button"
+            class="eighteen-freegift__trigger"
+            style="display: none;"
+            data-bind="visible: showTriggerButton, click: openPopup">
+        <span data-bind="i18n: 'Claim your FREE gift'"></span>
+    </button>
+</div>

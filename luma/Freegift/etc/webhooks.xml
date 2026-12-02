@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Eighteentec_Freegift
+ *
+ * Out-of-process totals collector hook.
+ *
+ * The gift is added to the cart as a normal line item carrying the custom option that
+ * the App Builder app creates when the rule is authored. This hook lets that same app
+ * return an item price modification, which is how the gift line ends up at 0.
+ *
+ * The hook fires on every totals collection, so the App Builder action must be
+ * idempotent and must only zero the line items that carry a live gift option.
+ *
+ * After changing this file run:
+ *     bin/magento cache:clean config
+ *     bin/magento webhooks:list
+ *     bin/magento webhooks:dev:generate:module   (regenerates the webhook plugins)
+ *     bin/magento setup:upgrade && bin/magento setup:di:compile
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_AdobeCommerceWebhooks:etc/webhooks.xsd">
+
+    <!--
+        The method name is the vendor-prefixed one documented at
+        https://developer.adobe.com/commerce/extensibility/starter-kit/checkout/totals-collector-item-prices
+        Declaring a name the instance does not expose is a silent no-op - the gift then stays
+        at full price - so confirm it with:
+            bin/magento webhooks:list:all | grep totals_collector
+
+        The hook URL is assembled from Stores > Configuration > 18th Digitech > Free Gift >
+        App Builder Endpoints (default scope):
+            {Runtime API Host}/api/v1/web/{Runtime Namespace}/{Package Name}/{Item Prices Webhook Action}
+
+        The action must answer with the JSON Patch operation below, where item_id is the
+        quote item id taken from the shippingAssignment payload:
+            {"op": "replace", "path": "result/price_updates",
+             "value": [{"item_id": 491, "base_price": 0}]}
+    -->
+    <method name="plugin.magento.out_of_process_totals_collector.api.get_total_modifications.item_prices" type="after">
+        <hooks>
+            <batch name="eighteentec_freegift_item_prices">
+                <hook name="eighteentec_freegift_price_capture"
+                      url="{config:eighteentec_freegift/api/runtime_apihost}/api/v1/web/{config:eighteentec_freegift/api/runtime_namespace}/{config:eighteentec_freegift/api/package}/{config:eighteentec_freegift/api/item_prices_webhook_action}"
+                      method="POST"
+                      timeout="60000"
+                      softTimeout="1000"
+                      priority="100"
+                      required="true"
+                      fallbackErrorMessage="We could not apply your free gift right now. Please contact us if the problem continues.">
+                    <fields>
+                        <field name="total"/>
+                        <field name="quote"/>
+                        <field name="shippingAssignment"/>
+                    </fields>
+                </hook>
+            </batch>
+        </hooks>
+    </method>
+</config>

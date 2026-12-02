@@ -1,0 +1,130 @@
+/**
+ * Eighteentec_Freegift
+ *
+ * @copyright Copyright (c) 18th Digitech
+ */
+
+.eighteen-freegift__subtitle {
+    color: #6d6d6d;
+    font-size: 1.4rem;
+    margin: 0 0 2rem;
+}
+
+.eighteen-freegift__list {
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+}
+
+.eighteen-freegift__item {
+    align-items: center;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    gap: 1.5rem;
+    justify-content: space-between;
+    margin-bottom: 1.2rem;
+    padding: 1.5rem;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.eighteen-freegift__item:hover {
+    border-color: #b8b8b8;
+}
+
+.eighteen-freegift__item._selected {
+    border-color: #1979c3;
+    box-shadow: 0 0 0 1px #1979c3;
+}
+
+.eighteen-freegift__label {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    flex: 1 1 auto;
+    gap: 1.2rem;
+    margin: 0;
+    min-width: 0;
+}
+
+.eighteen-freegift__radio {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.eighteen-freegift__info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.eighteen-freegift__name {
+    color: #1c1c1c;
+    font-weight: 700;
+    word-break: break-word;
+}
+
+.eighteen-freegift__sku {
+    color: #757575;
+    font-size: 1.2rem;
+    margin-top: .3rem;
+}
+
+.eighteen-freegift__badge {
+    background: #fbeec2;
+    border-radius: 12px;
+    color: #7a5b12;
+    flex: 0 0 auto;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    padding: .4rem 1.2rem;
+    text-transform: uppercase;
+}
+
+.eighteen-freegift__error {
+    margin-bottom: 1.5rem;
+}
+
+.eighteen-freegift__actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.eighteen-freegift__submit._disabled {
+    cursor: not-allowed;
+    opacity: .5;
+}
+
+.eighteen-freegift__trigger {
+    background: #1979c3;
+    border: 0;
+    border-radius: 24px;
+    bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .25);
+    color: #fff;
+    cursor: pointer;
+    font-weight: 700;
+    padding: 1.2rem 2.2rem;
+    position: fixed;
+    right: 20px;
+    z-index: 799;
+}
+
+.eighteen-freegift__trigger:hover {
+    background: #146ab0;
+}
+
+@media (max-width: 767px) {
+    .eighteen-freegift__item {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .eighteen-freegift__trigger {
+        bottom: 12px;
+        right: 12px;
+    }
+}

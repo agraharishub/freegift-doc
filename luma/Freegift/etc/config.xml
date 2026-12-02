@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <eighteentec_freegift>
+            <general>
+                <enabled>1</enabled>
+                <debug>0</debug>
+                <timeout>15</timeout>
+                <zero_gift_price>1</zero_gift_price>
+            </general>
+            <api>
+                <!-- AIO_runtime_apihost and AIO_runtime_namespace of the App Builder workspace. -->
+                <runtime_apihost/>
+                <runtime_namespace/>
+                <package/>
+                <totals_collector_action/>
+                <validate_add_action/>
+                <item_prices_webhook_action/>
+                <auth_header_name/>
+                <auth_header_value/>
+                <send_customer_token>1</send_customer_token>
+                <!-- Empty = the current store view's code. -->
+                <store_code/>
+            </api>
+            <popup>
+                <pages>home,category,product,cart,other</pages>
+                <auto_open>1</auto_open>
+                <!--
+                    0 = re-open on every qualifying page view until the offer is used up.
+                    The offer stops being eligible once remainingQty reaches 0, so this
+                    self-terminates when the customer has claimed everything.
+                -->
+                <once_per_state>0</once_per_state>
+                <show_trigger>1</show_trigger>
+                <reload_cart_page>1</reload_cart_page>
+                <refresh_delay>400</refresh_delay>
+                <title>You qualify for a FREE gift!</title>
+            </popup>
+        </eighteentec_freegift>
+    </default>
+</config>

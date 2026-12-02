@@ -1,0 +1,117 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="eighteentec" translate="label" sortOrder="400">
+            <label>18th Digitech</label>
+        </tab>
+        <section id="eighteentec_freegift" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+            <class>separator-top</class>
+            <label>Free Gift</label>
+            <tab>eighteentec</tab>
+            <resource>Eighteentec_Freegift::config</resource>
+
+            <group id="general" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>General</label>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable Free Gift</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="timeout" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>API Timeout (seconds)</label>
+                    <validate>validate-digits validate-greater-than-zero</validate>
+                    <comment>Hard timeout applied to both App Builder calls.</comment>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+                <field id="zero_gift_price" translate="label comment" type="select" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Zero the Gift Line Price</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Prices the claimed gift line at 0 using the <code>itemId</code> values returned by validate-add. Turn this off only when the out-of-process totals collector webhook applies the item price modification instead, so the two do not both act on the same line.]]></comment>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+                <field id="debug" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Debug Logging</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Logs request/response payloads to var/log/eighteentec_freegift.log and sets "debug": true in the totals-collector payload.</comment>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+            </group>
+
+            <group id="api" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>App Builder Endpoints</label>
+                <field id="runtime_apihost" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Runtime API Host</label>
+                    <validate>validate-url</validate>
+                </field>
+                <field id="runtime_namespace" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Runtime Namespace</label>
+                    <comment>Provide the runtime namespace from your Adobe App Builder project (AIO_runtime_namespace in the project .env file).</comment>
+                </field>
+                <field id="package" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Package Name</label>
+                </field>
+                <field id="totals_collector_action" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Totals Collector Action</label>
+                </field>
+                <field id="validate_add_action" translate="label" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Validate &amp; Add Action</label>
+                </field>
+                <field id="item_prices_webhook_action" translate="label" type="text" sortOrder="60" showInDefault="1">
+                    <label>Item Prices Webhook Action</label>
+                </field>
+                <field id="send_customer_token" translate="label" type="select" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Send Customer Token</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="store_code" translate="label" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Store Code Sent to App Builder</label>
+                </field>
+                <field id="auth_header_name" translate="label" type="text" sortOrder="90" showInDefault="1">
+                    <label>Extra Auth Header Name</label>
+                </field>
+                <field id="auth_header_value" translate="label" type="obscure" sortOrder="100" showInDefault="1">
+                    <label>Extra Auth Header Value</label>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+            </group>
+
+            <group id="popup" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Gift Popup</label>
+                <field id="title" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Popup Title</label>
+                </field>
+                <field id="pages" translate="label comment" type="multiselect" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Display On</label>
+                    <source_model>Eighteentec\Freegift\Model\Config\Source\Pages</source_model>
+                    <comment>Checkout, multishipping and order success pages are always excluded.</comment>
+                </field>
+                <field id="auto_open" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Open Automatically When Eligible</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>When disabled the customer opens the popup from the trigger button only.</comment>
+                </field>
+                <field id="once_per_state" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Open Once Per Cart State</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Prevents the popup re-opening on every page view. It re-opens whenever the cart or the offer changes.</comment>
+                    <depends><field id="auto_open">1</field></depends>
+                </field>
+                <field id="show_trigger" translate="label comment" type="select" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Show Floating Trigger Button</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Lets the customer re-open the gift popup while the offer is available.</comment>
+                </field>
+                <field id="reload_cart_page" translate="label comment" type="select" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Reload Cart Page After Adding Gift</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Required for the gift line item to appear in the cart totals immediately.</comment>
+                </field>
+                <field id="refresh_delay" translate="label comment" type="text" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cart Change Debounce (ms)</label>
+                    <validate>validate-digits</validate>
+                    <comment>How long to wait for cart changes to settle before the offer is re-checked.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

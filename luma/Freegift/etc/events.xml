@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Eighteentec_Freegift
+ *
+ * Global: the gift flag is stored on the quote item, so the zero must also hold in the
+ * admin "Manage Shopping Cart" page, REST and GraphQL - not just on the storefront.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="sales_quote_collect_totals_before">
+        <observer name="eighteentec_freegift_zero_item_price"
+                  instance="Eighteentec\Freegift\Observer\ApplyGiftItemPrice"/>
+    </event>
+</config>

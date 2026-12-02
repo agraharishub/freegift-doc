@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!-- The storefront is the only area with the shopper's claims in the checkout session. -->
+    <type name="Eighteentec\Freegift\Observer\ApplyGiftItemPrice">
+        <arguments>
+            <argument name="claimFromSession" xsi:type="boolean">true</argument>
+        </arguments>
+    </type>
+
+    <!--
+        Route mapping for the popup. Extend or override from another module's di.xml rather
+        than editing the block:
+          * pageTypes - full action name => page type offered in "Display On"
+          * excludedActionPrefixes - full action name prefixes where the popup never renders
+    -->
+    <type name="Eighteentec\Freegift\Block\Popup">
+        <arguments>
+            <argument name="pageTypes" xsi:type="array">
+                <item name="cms_index_index" xsi:type="string">home</item>
+                <item name="catalog_category_view" xsi:type="string">category</item>
+                <item name="catalog_product_view" xsi:type="string">product</item>
+                <item name="checkout_cart_index" xsi:type="string">cart</item>
+            </argument>
+            <argument name="excludedActionPrefixes" xsi:type="array">
+                <item name="checkout_index" xsi:type="string">checkout_index</item>
+                <item name="checkout_onepage" xsi:type="string">checkout_onepage</item>
+                <item name="multishipping" xsi:type="string">multishipping</item>
+                <item name="paypal_express" xsi:type="string">paypal_express</item>
+                <item name="braintree" xsi:type="string">braintree_</item>
+            </argument>
+        </arguments>
+    </type>
+
+</config>

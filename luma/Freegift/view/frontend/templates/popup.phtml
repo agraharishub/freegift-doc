@@ -1,0 +1,24 @@
+<?php
+/**
+ * Eighteentec_Freegift
+ *
+ * @var \Eighteentec\Freegift\Block\Popup $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<?php if ($block->isVisible()): ?>
+<div class="eighteen-freegift" data-bind="scope: 'eighteentecFreegift'">
+    <!-- ko template: getTemplate() --><!-- /ko -->
+</div>
+<script type="text/x-magento-init">
+    {
+        "*": {
+            "Magento_Ui/js/core/app": {
+                "components": {
+                    "eighteentecFreegift": <?= /* @noEscape */ $block->getJsonConfig() ?>
+                }
+            }
+        }
+    }
+</script>
+<?php endif; ?>

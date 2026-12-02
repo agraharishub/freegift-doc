@@ -14,7 +14,6 @@ Commerce webhook.
 
 |                            | SaaS (Adobe Commerce as a Cloud Service) | PaaS (Adobe Commerce 2.4.5 or later)                            |
 | -------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
-| Commerce code changes      | None                                     | None. Admin UI SDK 4.2.0 or later only on 2.4.5 to 2.4.7        |
 | Authentication to Commerce | Adobe IMS, set up automatically          | Adobe IMS, or a Commerce Integration (OAuth 1.0a), section 3.3  |
 | Storefront                 | Edge Delivery Services (EDS)             | Luma, EDS or headless                                           |
 | Product links and images   | Set in Configure                         | Luma: detected automatically. EDS or headless: set in Configure |
@@ -37,6 +36,36 @@ Commerce webhook.
 
 - A System Administrator of your Adobe organization, to acquire and deploy the app from Adobe Exchange
 - A Commerce Admin user with access to **Apps → App Management**, to configure and install the app
+- Luma (PaaS): shell access to the Magento root, as the file-system owner
+- EDS: write access to your storefront GitHub repository
+
+### 2.3 What Is in This Repository
+
+The App Builder app itself is deployed from Adobe Exchange (section 5). This repository holds only the storefront
+code. Copy **one** of the two folders, depending on your storefront:
+
+```
+freegift-doc/
+├── blocks/                         → EDS storefront (SaaS)
+│   └── commerce-free-gift/
+│       ├── commerce-free-gift.js
+│       ├── commerce-free-gift.css
+│       └── README.md
+└── luma/                           → Luma storefront (PaaS)
+    └── Freegift/                   Magento module Eighteentec_Freegift
+        ├── registration.php
+        ├── composer.json
+        ├── etc/  Block/  Controller/  Model/  Observer/  Logger/  Exception/  i18n/
+        └── view/frontend/
+```
+
+| Your storefront                    | Copy this folder (from this repository) | To this location                                         | Steps       |
+| ---------------------------------- | --------------------------------------- | -------------------------------------------------------- | ----------- |
+| Edge Delivery Services (EDS)       | `blocks/commerce-free-gift/`            | `<storefront-repo>/blocks/commerce-free-gift/`           | Section 8.1 |
+| Luma (PaaS)                        | `luma/Freegift/`                        | `<magento-root>/app/code/Eighteentec/Freegift/`          | Section 8.2 |
+| Headless (custom frontend)         | Nothing                                 | Call the two endpoints from section 6.1 directly         | Section 8   |
+
+Copy the folder and its contents, not the parent folder. Do not copy `luma/` into an EDS repository or `blocks/` into Magento. Each storefront requires only its own folder.
 
 ## 3. Prepare Credentials
 
@@ -100,7 +129,8 @@ before choosing.
 2. In Commerce Admin → **Apps → App Management**, associate, configure and install the app (sections 5.2 to 5.4)
 3. Register the price webhook (section 6)
 4. Create and sync your first rule (section 7)
-5. Add the gift picker to your storefront (section 8)
+5. Add the gift picker to your storefront (section 8): copy `blocks/commerce-free-gift/` into your EDS repository,
+   or `luma/Freegift/` into `app/code/Eighteentec/Freegift/` on Luma (section 2.3)
 6. Check everything with the list in section 9
 
 ## 5. Install the App
@@ -154,7 +184,8 @@ The app makes no Commerce calls until the base URL is saved here. Credentials ar
 
 This webhook prices gift lines at 0. Without it, gifts are added to the cart at full price.
 
-PaaS with the `Eighteentec_Freegift` module (section 8.2): skip section 6.2. The module registers the webhook itself.
+Luma (PaaS) with the `Eighteentec_Freegift` module (section 8.2): skip section 6.2. The module registers the webhook
+itself from its `etc/webhooks.xml`. Do not create a second subscription, or the price hook runs twice.
 
 ### 6.1 Copy the Endpoint URLs
 
@@ -219,29 +250,62 @@ Click **Sync** again every time you add gift products to a rule.
 
 ## 8. Connect Your Storefront
 
-| Storefront                            | Section |
-| ------------------------------------- | ------- |
-| Edge Delivery Services (SaaS or PaaS) | 8.1     |
-| Luma (PaaS)                           | 8.2     |
+| Storefront                            | Folder from this repository | Section |
+| ------------------------------------- | --------------------------- | ------- |
+| Edge Delivery Services (SaaS or PaaS) | `blocks/`                   | 8.1     |
+| Luma (PaaS)                           | `luma/`                     | 8.2     |
 
-### 8.1 Edge Delivery Services
+### 8.1 Edge Delivery Services (`blocks/` folder)
 
-Make these changes in your storefront repository, not in the app.
+Make these changes in your EDS storefront repository (the one based on the Adobe Commerce boilerplate), not in
+Commerce and not in the app.
 
-1. **Add the block.** Copy the `commerce-free-gift` block (section 2.3) into your repository:
+**Before you start**, check that your storefront repository already has these boilerplate pieces. The block imports
+them:
+
+| Required in your storefront repository          | Used for                                  |
+| ----------------------------------------------- | ----------------------------------------- |
+| Cart drop-in `@dropins/storefront-cart` 3.x     | `refreshCart()` and the `cart/data` event |
+| `blocks/modal/modal.js`                         | The gift picker popup                     |
+| `blocks/commerce-cart/commerce-cart.js`         | Starts the block on the cart page         |
+| `blocks/commerce-mini-cart/commerce-mini-cart.js` | Starts the block in the mini-cart       |
+| `scripts/aem.js` (exports `loadCSS`)            | Loads the block stylesheet                |
+| `scripts/initializers/index.js` (exports `getUserTokenCookie`) | Sends the shopper token for logged-in carts |
+
+1. **Copy the block.** Copy the `commerce-free-gift` folder from `blocks/` in this repository into the `blocks/`
+   folder of your storefront repository:
+
+| Copy from (this repository)                       | To (your storefront repository)                   |
+| ------------------------------------------------- | ------------------------------------------------- |
+| `blocks/commerce-free-gift/commerce-free-gift.js` | `blocks/commerce-free-gift/commerce-free-gift.js` |
+| `blocks/commerce-free-gift/commerce-free-gift.css`| `blocks/commerce-free-gift/commerce-free-gift.css`|
+| `blocks/commerce-free-gift/README.md`             | `blocks/commerce-free-gift/README.md`             |
+
+```bash
+# from the root of your storefront repository
+cp -r /path/to/freegift-doc/blocks/commerce-free-gift ./blocks/
+```
+
+Result in your storefront repository:
 
 ```
-blocks/commerce-free-gift/
-├── commerce-free-gift.js
-├── commerce-free-gift.css
-└── README.md
+<storefront-repo>/
+├── blocks/
+│   ├── commerce-cart/            (existing, edited in step 2)
+│   ├── commerce-free-gift/       ← new
+│   │   ├── commerce-free-gift.js
+│   │   ├── commerce-free-gift.css
+│   │   └── README.md
+│   ├── commerce-mini-cart/       (existing, edited in step 2)
+│   └── modal/                    (existing)
+├── scripts/
+└── config.json                   (edited in step 3)
 ```
 
-It needs the standard boilerplate pieces: cart drop-in `@dropins/storefront-cart` 3.x, `blocks/modal/`,
-`blocks/commerce-cart/`, `blocks/commerce-mini-cart/`, and `getUserTokenCookie` in `scripts/initializers/index.js`.
+Keep the folder name `commerce-free-gift` exactly. The cart files import it by that path.
 
-2. **Start it from the cart and mini-cart.** In both files, add the import, then call `initFreeGift()` as the first line
-   of `decorate()`:
+2. **Start it from the cart and mini-cart.** These two files already exist in your storefront repository. In both,
+   add the import, then call `initFreeGift()` as the first line of `decorate()`:
 
 `blocks/commerce-cart/commerce-cart.js`
 
@@ -267,8 +331,10 @@ It needs the standard boilerplate pieces: cart drop-in `@dropins/storefront-cart
     const {
 ```
 
-3. **Add the endpoint URLs.** Add a `free-gift` object under `public.default` in `config.json`, or in the Configuration
-   Service:
+Calling it from both files is safe: the block starts only once.
+
+3. **Add the endpoint URLs.** Add a `free-gift` object under `public.default` in `config.json` at the root of your
+   storefront repository, or in the Configuration Service:
 
 ```json
 {
@@ -286,18 +352,76 @@ It needs the standard boilerplate pieces: cart drop-in `@dropins/storefront-cart
 
 `headers.all.Store` must match the store view code entered when the app was deployed (section 5.1) and any Store scope you set on rules.
 
-4. **Publish.** Commit and push the block, the two cart files and the config to your publish branch (usually `main`).
-   Preview at `https://<branch>--<repo>--<owner>.aem.page/cart`, then publish to `.aem.live`.
-
-### 8.2 Luma (PaaS): Eighteentec_Freegift Module
-
-For Adobe Commerce 2.4.7 or later with PHP 8.1 to 8.3. The module shows the gift popup, calls the app from the server
-and prices the gift line at 0. Get the module as described in section 2.3.
-
-1. **Install.** Run from the Magento root as the file-system owner, not root:
+4. **Publish.** Commit and push the new block folder, the two cart files and the config to your publish branch
+   (usually `main`):
 
 ```bash
-composer require eighteentec/module-freegift      # or copy it to app/code/Eighteentec/Freegift
+git add blocks/commerce-free-gift blocks/commerce-cart/commerce-cart.js blocks/commerce-mini-cart/commerce-mini-cart.js config.json
+git commit -m "Add free gift block"
+git push origin main
+```
+
+Preview at `https://<branch>--<repo>--<owner>.aem.page/cart`, then publish to `.aem.live`.
+
+### 8.2 Luma (PaaS): `luma/` folder, Eighteentec_Freegift Module
+
+For Adobe Commerce 2.4.7 or later with PHP 8.1 to 8.4. The module shows the gift popup on Luma, calls the app from the
+server, registers the price webhook and prices the gift line at 0.
+
+**Before you start**, check that the Adobe Commerce Webhooks module is installed and exposes the totals collector
+method. The module's `etc/webhooks.xml` depends on it:
+
+```bash
+bin/magento module:status Magento_AdobeCommerceWebhooks
+bin/magento webhooks:list:all | grep totals_collector
+```
+
+If either command returns nothing, install Adobe Commerce Webhooks first. Without it, gifts are added at full price.
+
+1. **Copy the module.** The Magento module name is `Eighteentec_Freegift`, so it must sit in
+   `app/code/Eighteentec/Freegift/`. Copy the **contents** of `luma/Freegift/` there:
+
+| Copy from (this repository) | To (your Magento root)            |
+| --------------------------- | --------------------------------- |
+| `luma/Freegift/`            | `app/code/Eighteentec/Freegift/`  |
+
+```bash
+# from the Magento root, as the file-system owner (not root)
+mkdir -p app/code/Eighteentec
+cp -r /path/to/freegift-doc/luma/Freegift app/code/Eighteentec/
+```
+
+Result in Magento:
+
+```
+<magento-root>/
+└── app/
+    └── code/
+        └── Eighteentec/
+            └── Freegift/
+                ├── registration.php      ← must be directly in this folder
+                ├── composer.json
+                ├── Block/
+                ├── Controller/
+                ├── Exception/
+                ├── Logger/
+                ├── Model/
+                ├── Observer/
+                ├── etc/
+                ├── i18n/
+                └── view/
+```
+
+`registration.php` must be at `app/code/Eighteentec/Freegift/registration.php`. A path such as
+`app/code/Eighteentec/Freegift/Freegift/registration.php` or `app/code/Eighteentec/luma/Freegift/...` is wrong and
+Magento will not find the module.
+
+On Adobe Commerce on Cloud, commit `app/code/Eighteentec/Freegift/` to your Cloud project repository and push. The
+deploy runs the commands in step 2 for you; skip to step 3.
+
+2. **Enable it.** From the Magento root, as the file-system owner:
+
+```bash
 bin/magento maintenance:enable
 bin/magento module:enable Eighteentec_Freegift
 bin/magento setup:upgrade
@@ -307,19 +431,55 @@ bin/magento cache:flush
 bin/magento maintenance:disable
 ```
 
-2. **Configure** in Commerce Admin → **Stores → Configuration → 18th Digitech → Free Gift**:
+Check that it is on:
 
-| Setting                        | Value                                                        |
-| ------------------------------ | ------------------------------------------------------------ |
-| Enable Free Gift               | Yes. The module stays off while either endpoint URL is blank |
-| Totals Collector URL           | **Totals collector** URL from section 6.1                    |
-| Validate Add URL               | **Validate add** URL from section 6.1                        |
-| Item Prices Webhook URL        | **Price webhook** URL from section 6.1                       |
-| Zero the Gift Line Price       | Yes (default). Commerce prices the gift line at 0 itself     |
-| Send Customer Token            | Yes, so logged-in carts work                                 |
-| Store Code Sent to App Builder | Leave empty                                                  |
+```bash
+bin/magento module:status Eighteentec_Freegift     # Module is enabled
+```
 
-3. **Flush the cache:** **System → Cache Management → Flush Magento Cache**
+3. **Configure** in Commerce Admin → **Stores → Configuration → 18th Digitech → Free Gift**, at **Default Config**
+   scope.
+
+The module builds each endpoint URL as `{Runtime API Host}/api/v1/web/{Runtime Namespace}/{Package Name}/{Action}`.
+Take the parts from the URLs in section 6.1. The examples below come from the URL
+`https://adobeioruntime.net/api/v1/web/1234567-freegift/CustomMenu/total-collector-freegift`.
+
+**General**
+
+| Setting                  | Value                                                    |
+| ------------------------ | -------------------------------------------------------- |
+| Enable Free Gift         | Yes                                                      |
+| Zero the Gift Line Price | Yes (default). Commerce prices the gift line at 0 itself |
+| Debug Logging            | No. Turn on only while troubleshooting                   |
+
+**App Builder Endpoints**
+
+| Setting                        | Value                                    | Example                     |
+| ------------------------------ | ---------------------------------------- | --------------------------- |
+| Runtime API Host               | Host part of the URLs                    | `https://adobeioruntime.net`|
+| Runtime Namespace              | Your App Builder namespace               | `1234567-freegift`          |
+| Package Name                   | Part after the namespace                 | `CustomMenu`                |
+| Totals Collector Action        | Last part of the **Totals collector** URL| `total-collector-freegift`  |
+| Validate & Add Action          | Last part of the **Validate add** URL    | `validate-add`              |
+| Item Prices Webhook Action     | Last part of the **Price webhook** URL   | `freegift-webhook`          |
+| Send Customer Token            | Yes, so logged-in carts work             |                             |
+| Store Code Sent to App Builder | Leave empty (uses the current store view code) |                       |
+
+If the URLs in section 6.1 look like `https://1234567-freegift.adobeioruntime.net/api/v1/web/CustomMenu/...`, the
+namespace is the part before `.adobeioruntime.net`. Enter `https://adobeioruntime.net` as the host.
+
+The module stays off while any of these fields is blank.
+
+4. **Register the webhook and flush the cache.** The price webhook URL is read from the settings above, so reload the
+   webhook configuration after saving them:
+
+```bash
+bin/magento cache:clean config
+bin/magento webhooks:list          # shows eighteentec_freegift_price_capture
+bin/magento cache:flush
+```
+
+Or in Commerce Admin: **System → Cache Management → Flush Magento Cache**.
 
 The Commerce API base URL from section 5.3 must point at this same Commerce instance. Otherwise every check fails with
 _Requested store is not found_ or _Could not find a cart_.
@@ -332,6 +492,9 @@ _Requested store is not found_ or _Could not find a cart_.
 - [ ] **Settings → Endpoint URLs** shows three URLs
 - [ ] The `item_prices` webhook subscription is **Active** (not needed with the PaaS module)
 - [ ] The first rule is **Synced** and **Active**
+- [ ] EDS: `blocks/commerce-free-gift/` is published and `config.json` has the `free-gift` keys
+- [ ] Luma: `bin/magento module:status Eighteentec_Freegift` says enabled, and `bin/magento webhooks:list` shows
+      `eighteentec_freegift_price_capture`
 - [ ] On the storefront, as a guest, adding 2 items opens the gift picker
 - [ ] The chosen gift is its own cart line, marked **Free**, with a **0.00** line total
 - [ ] Lowering the quantity to 1 removes the gift automatically
@@ -360,6 +523,9 @@ _Requested store is not found_ or _Could not find a cart_.
 | Checkout shows _Could not apply the free gift price._                                    | Commerce could not reach the price webhook. Check the URL against section 6.1                       |
 | PaaS: _Requested store is not found_ / _Could not find a cart_                           | The base URL points at another Commerce instance, or the store code is wrong                        |
 | PaaS: `403` or redirect on `/freegift/cart/*`                                            | Missing form key. Make sure `Magento_PageCache` is enabled and flush the cache                      |
+| EDS: console error `Failed to fetch dynamically imported module …/commerce-free-gift.js`   | The block is not at `blocks/commerce-free-gift/` in the storefront repository, or not pushed (section 8.1) |
+| Luma: `Module 'Eighteentec_Freegift' was not found`                                      | `registration.php` is not at `app/code/Eighteentec/Freegift/registration.php`. Fix the path (section 8.2 step 1) |
+| Luma: no popup and nothing in the log                                                    | One of the **App Builder Endpoints** fields is blank (section 8.2 step 3)                           |
 | PaaS module: anything else                                                               | Turn on **Debug Logging** in the module settings and read `var/log/eighteentec_freegift.log`        |
 
 ## 11. Uninstall
@@ -367,8 +533,12 @@ _Requested store is not found_ or _Could not find a cart_.
 Uninstalling **deletes all your rules**. Note down any rules you want to keep first.
 
 1. Commerce Admin → **System → Webhooks → Webhooks Subscriptions**: delete the `zero_gift_prices` subscription
-2. Remove the storefront integration: the `commerce-free-gift` block, the two `initFreeGift()` calls and the `free-gift`
-   config keys (EDS), or disable the `Eighteentec_Freegift` module (PaaS)
+2. Remove the storefront integration:
+   - EDS: delete `blocks/commerce-free-gift/`, remove the import and `initFreeGift()` call from
+     `blocks/commerce-cart/commerce-cart.js` and `blocks/commerce-mini-cart/commerce-mini-cart.js`, remove the
+     `free-gift` keys from `config.json`, then push
+   - Luma: `bin/magento module:disable Eighteentec_Freegift`, delete `app/code/Eighteentec/Freegift/`, then run
+     `bin/magento setup:upgrade && bin/magento setup:di:compile && bin/magento cache:flush`
 3. **Apps → App Management** → app card → **Uninstall**. This removes the rule database and the Admin menu entry
 4. Optional: remove the **Variant** custom option from your gift products
 
