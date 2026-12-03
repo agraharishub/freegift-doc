@@ -124,7 +124,7 @@ before choosing.
 
 ## 4. Quick Start Installation
 
-1. Acquire the Free Gift Engine app from Adobe Exchange and deploy it with the webhook key and database region
+1. Acquire the Free Gift Engine app from Adobe Exchange and deploy it with the webhook key and database region and base url for pass  `https://(your-domain)/` and for SaaS `https://(region).api.commerce.adobe.com/[tenant-id]/`
    (sections 3 and 5.1)
 2. In Commerce Admin → **Apps → App Management**, associate, configure and install the app (sections 5.2 to 5.4)
 3. Register the price webhook (section 6)
