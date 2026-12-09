@@ -192,11 +192,11 @@ The app is deployed to the selected workspace of your organization.
 2. Go to **Apps → App Management**
 3. Click **Associate App**
 4. Select the Project and Workspace of Free Gift Engine (for example Production)
-5. Click **Associate**. The **Adobe Commerce Freegift Extension** card shows Associated
+5. Click **Associate**. The **Free Gift Engine** card shows Associated
 
 ### 5.3 Configure
 
-On the **Adobe Commerce Freegift Extension** card, click **Configure**, fill in the fields and click **Save**:
+On the **Free Gift Engine** card, click **Configure**, fill in the fields and click **Save**:
 
 - **SaaS:** enter only the **Commerce API Base URL**. The other fields are not shown: the app authenticates with Adobe
   IMS automatically
