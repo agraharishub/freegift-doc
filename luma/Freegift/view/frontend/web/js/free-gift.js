@@ -440,17 +440,25 @@ define([
          */
         onGiftAdded: function (response) {
             // The cart reload below re-fires the cart subscription - do not re-open on it.
+            var sections = ['cart'];
+
             this.skipNextAutoOpen = true;
             this.selectedSku(null);
 
+            // Partial success: the gift was added but may not be free. The controller put
+            // the warning in the session, and the messages section shows it on the page.
+            if (response.warning) {
+                sections.push('messages');
+            }
+
             if (response.reloadCartPage && this.isCartPage) {
                 // The loader started in addGift() stays up until the page is replaced.
-                // Mark the cart section stale so the minicart reloads it after the reload.
-                customerData.invalidate(['cart']);
+                // Mark the sections stale so they are reloaded after the reload.
+                customerData.invalidate(sections);
                 this.reloadPage();
             } else {
                 // Release the loader started in addGift() once the minicart shows the gift.
-                $.when(customerData.reload(['cart'], true)).always(this.stopLoader.bind(this));
+                $.when(customerData.reload(sections, true)).always(this.stopLoader.bind(this));
             }
 
             if (response.status) {

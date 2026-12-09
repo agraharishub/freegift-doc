@@ -20,6 +20,7 @@ use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Json as JsonResult;
 use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\Message\ManagerInterface as MessageManagerInterface;
 
 /**
  * Storefront proxy for the validate-add action.
@@ -39,7 +40,8 @@ class Add implements HttpPostActionInterface
         private readonly TotalsCollector $totalsCollector,
         private readonly GiftItemPrice $giftItemPrice,
         private readonly GiftState $giftState,
-        private readonly Logger $logger
+        private readonly Logger $logger,
+        private readonly MessageManagerInterface $messageManager
     ) {
     }
 
@@ -94,18 +96,48 @@ class Add implements HttpPostActionInterface
 
         // The gift line exists now, so price it at zero before the offer is re-read -
         // the collector sees the corrected totals, and so does the cart page reload below.
-        $this->giftItemPrice->persist();
+        $zeroedLocally = $this->giftItemPrice->persist();
 
         return $result->setData([
             'success' => true,
             'message' => $response['message'] !== ''
                 ? $response['message']
                 : (string) __('Your free gift has been added to the cart.'),
+            'warning' => $this->getWarning($response, $zeroedLocally),
             'sku' => $response['sku'],
             'items' => $response['items'],
             'reloadCartPage' => $this->config->shouldReloadCartPage($storeId),
             'status' => $this->refreshState(),
         ]);
+    }
+
+    /**
+     * The shopper-facing warning for a gift that was added but may not be free.
+     *
+     * App Builder warns when it could not record the gift line, so its item-prices
+     * webhook will not zero it. When this module zeroed the line itself the warning
+     * does not apply to the shopper and is only logged.
+     *
+     * @param array<string, mixed> $response
+     */
+    private function getWarning(array $response, bool $zeroedLocally): string
+    {
+        $warning = (string) ($response['warning'] ?? '');
+
+        if ($warning === '') {
+            return '';
+        }
+
+        if ($zeroedLocally) {
+            $this->logger->warning('Free gift not recorded by App Builder; zeroed by the module instead: ' . $warning);
+
+            return '';
+        }
+
+        $this->logger->warning('Free gift added but not recorded by App Builder: ' . $warning);
+        $this->messageManager->addWarningMessage($warning);
+
+        return $warning;
     }
 
     /**
