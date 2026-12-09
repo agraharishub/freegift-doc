@@ -16,7 +16,6 @@ Commerce webhook.
 | -------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
 | Authentication to Commerce | Adobe IMS, set up automatically          | Adobe IMS, or a Commerce Integration (OAuth 1.0a), section 3.3  |
 | Storefront                 | Edge Delivery Services (EDS)             | Luma, EDS or headless                                           |
-| Product links and images   | Set in Configure                         | Luma: detected automatically. EDS or headless: set in Configure |
 
 ## 2. Prerequisites
 
@@ -78,9 +77,12 @@ Commerce signs every webhook call. The app uses this key to check that price req
 1. Commerce Admin → **Stores → Settings → Configuration → Adobe Services → Webhooks**
 2. Under **Digital Signature Configuration**, set it to **Enabled**. If no key exists, click **Regenerate key pair**
 3. Click **Save Config**
-4. Copy the entire **Public Key**, including the `-----BEGIN PUBLIC KEY-----` and `-----END PUBLIC KEY-----` lines, and enclose it in double quotes (`" "`).
+4. Copy the entire **Public Key**, including the `-----BEGIN PUBLIC KEY-----` and `-----END PUBLIC KEY-----` lines.
+   Surrounding double quotes (`" "`) are optional.
 
-After purchase, find the app in Adobe Exchange under Manage → App Builder Applications. Click the app name to open its page, add a new environment, and paste the webhook key into the `COMMERCE_WEBHOOKS_PUBLIC_KEY` field .
+After purchase, find the app in Adobe Exchange under **Manage → App Builder Applications**. Click the app name to open
+its page, add a new environment, and paste the key into the **Commerce webhooks public key** field
+(`COMMERCE_WEBHOOKS_PUBLIC_KEY`).
 
 Do not regenerate the key pair after installing. A new key makes the stored key wrong, and gift lines are charged their
 normal price.
@@ -106,26 +108,44 @@ Use the API URL, not the Admin URL, with a trailing slash:
 
 ### 3.4 Database Region (SaaS and PaaS)
 
-The app stores the free gift rules in an App Builder Database. Its region is set by the `DB_REGION` environment
-variable, which you fill in when you add the environment in Adobe Exchange (section 5.1), next to
-`COMMERCE_WEBHOOKS_PUBLIC_KEY`. Without it, installation fails.
+The app stores the free gift rules in an App Builder Database. Its region is set by the **App Builder Database region**
+field (`AIO_DB_REGION`), which you fill in when you add the environment in Adobe Exchange (section 5.1). The field
+defaults to `amer`. Installation fails if it is empty.
 
 Choose the region closest to your Commerce instance:
 
-| `DB_REGION` value | Data center    | Suits stores in                                 |
-| ----------------- | -------------- | ----------------------------------------------- |
-| `amer`            | United States  | US, Canada, Mexico, Latin America               |
-| `emea`            | European Union | EU, UK, Switzerland, Middle East, Africa        |
-| `apac`            | Japan          | Japan, India, China, Singapore, South-East Asia |
-| `aus`             | Australia      | Australia, New Zealand, Pacific                 |
+| `AIO_DB_REGION` value | Data center    | Suits stores in                                 |
+| --------------------- | -------------- | ----------------------------------------------- |
+| `amer`                | United States  | US, Canada, Mexico, Latin America               |
+| `emea`                | European Union | EU, UK, Switzerland, Middle East, Africa        |
+| `apac`                | Japan          | Japan, India, China, Singapore, South-East Asia |
+| `aus`                 | Australia      | Australia, New Zealand, Pacific                 |
 
 The region cannot be changed after installation: the database is never moved. Check your data protection requirements
 before choosing.
 
+### 3.5 Commerce Store View Code (SaaS and PaaS)
+
+The **Commerce store view code** field (`COMMERCE_STORE_CODE`) is the store view the app uses when it calls Commerce
+GraphQL, sent in the `Store` header. The app uses it when a storefront request does not name a store view, and to read
+the store time zone for rules that have no store scope.
+
+- **Default:** `default`. Leave it as is for a single-store instance
+- **When to change it:** your storefront runs on a store view with another code (for example `en_us`), or you have
+  several store views and want a different one as the fallback. Find the code in Commerce Admin →
+  **Stores → Settings → All Stores**, in the **Store View** column (the **Code** field of the store view)
+- **Keep it aligned:**
+  - EDS or headless: `headers.all.Store` in the storefront configuration (section 7.1 step 3) must be the same code
+  - Luma: the module sends the current store view code unless **Store Code Sent to App Builder** is set (section 7.2)
+  - Gift rules: a rule with a **Store scope** only applies to carts of that store view. Set the scope to the same code
+    the storefront sends, or leave it empty to apply to all store views
+
+A wrong code makes Commerce answer _Requested store is not found_, or makes rules with a store scope never match.
+
 ## 4. Quick Start Installation
 
-1. Acquire the Free Gift Engine app from Adobe Exchange and deploy it with the webhook key and database region
-   (sections 3 and 5.1)
+1. Acquire the Free Gift Engine app from Adobe Exchange and deploy it with the webhook key, database region and store view
+   code (sections 3 and 5.1)
 2. In Commerce Admin → **Apps → App Management**, associate, configure and install the app (sections 5.2 to 5.4)
 3. Copy the endpoint URLs and register the price webhook (section 6):
    - EDS or headless: create the webhook subscription by hand (section 6.2)
@@ -154,8 +174,15 @@ A System Administrator of your Adobe organization:
 
 1. Acquires **Free Gift Engine** from Adobe Exchange
 2. Opens **Adobe Exchange → Manage → App Builder Applications → Free Gift Engine**
-3. Clicks **Add environment**, fills in `COMMERCE_WEBHOOKS_PUBLIC_KEY` (section 3.1) and `DB_REGION` (section 3.4),
-   chooses the workspace and clicks **Deploy**
+3. Clicks **Add environment** and fills in the app's fields:
+
+   | Field in Adobe Exchange        | Variable                       | Required | Default   | See         |
+   | ------------------------------ | ------------------------------ | -------- | --------- | ----------- |
+   | App Builder Database region    | `AIO_DB_REGION`                | Yes      | `amer`    | Section 3.4 |
+   | Commerce store view code       | `COMMERCE_STORE_CODE`          | Yes      | `default` | Section 3.5 |
+   | Commerce webhooks public key   | `COMMERCE_WEBHOOKS_PUBLIC_KEY` | Yes      | None      | Section 3.1 |
+
+4. Chooses the workspace and clicks **Deploy**
 
 The app is deployed to the selected workspace of your organization.
 
@@ -188,7 +215,7 @@ The app makes no Commerce calls until the base URL is saved here. Credentials ar
 ### 5.4 Install
 
 1. On the app card, click **Install** and confirm. App Management:
-   - creates the free gift rule database in the `DB_REGION` region (section 3.4, up to 2 minutes)
+   - creates the free gift rule database in the **App Builder Database region** (`AIO_DB_REGION`, section 3.4, up to 2 minutes)
    - adds the Admin menu **Apps → FreeGift Engine**
 2. Wait until the card shows **Installed**. If it shows **Partially Installed** or **Failed**, open the details, fix the
    cause and click **Retry Installation**
@@ -346,7 +373,8 @@ Calling it from both files is safe: the block starts only once.
 }
 ```
 
-`headers.all.Store` must match the store view code entered when the app was deployed (section 5.1) and any Store scope you set on rules.
+`headers.all.Store` must match the **Commerce store view code** entered when the app was deployed (section 3.5) and
+any Store scope you set on rules.
 
 4. **Publish.** Commit and push the new block folder, the two cart files and the config to your publish branch
    (usually `main`):
@@ -564,8 +592,8 @@ Problems are grouped in installation order.
 | App (5)               | App not listed in App Management                                                         | In Adobe Exchange → Manage, check the environment is **Deployed** in the same organization          |
 | App (5)               | PaaS: no **Apps** or **FreeGift Engine** menu                                            | On 2.4.5 to 2.4.7, install Admin UI SDK 4.2.0 or later (section 2.1), then flush the cache          |
 | App (5)               | Menu **Apps → FreeGift Engine** missing                                                  | The installation did not finish (section 5.4), or the browser cache is stale. Reload Commerce Admin |
-| App (5)               | Install fails: _DB_REGION is not set_                                                    | Set `DB_REGION` on the environment in Adobe Exchange (section 3.4), redeploy, then **Retry Installation** |
-| App (5)               | Install fails: _The database for this workspace is in region 'X', but 'Y' is set in DB_REGION_ | The database already exists in region X and is never moved. Set `DB_REGION` to X, redeploy, then retry |
+| App (5)               | Install fails: _AIO_DB_REGION is not set_                                                | Set **App Builder Database region** (`AIO_DB_REGION`) on the environment in Adobe Exchange (section 3.4), redeploy, then **Retry Installation** |
+| App (5)               | Install fails: _The database for this workspace is in region 'X', but 'Y' was requested_ | The database already exists in region X and is never moved. Set **App Builder Database region** (`AIO_DB_REGION`) to X, redeploy, then retry |
 | App (5)               | Install fails: `Database provisioning timed out`                                         | Click **Retry Installation**. The first set-up can take longer                                      |
 | App (5)               | `COMMERCE_BASE_URL is not set in the business configuration`                             | Complete section 5.3                                                                                |
 | App (5)               | `COMMERCE_BASE_URL is missing the tenant id`                                             | The SaaS URL must end in `/[tenant-id]/`                                                            |
@@ -583,7 +611,7 @@ Problems are grouped in installation order.
 | Rule (8)              | Rule stays **Inactive**                                                                  | Not synced, or a gift product was added after the last Sync. Click **Sync**                         |
 | End-to-end test (9)   | No gift picker; request returns `{}`                                                     | The engine is paused (section 8.1)                                                                  |
 | End-to-end test (9)   | No gift picker; `eligible: false`                                                        | Check the rule's dates, store scope, customer groups and min cart amount, and that `Store` matches  |
-| End-to-end test (9)   | PaaS: _Requested store is not found_ / _Could not find a cart_                           | The base URL points at another Commerce instance, or the store code is wrong                        |
+| End-to-end test (9)   | PaaS: _Requested store is not found_ / _Could not find a cart_                           | The base URL points at another Commerce instance, or the store view code is wrong: check the **Commerce store view code** field and `headers.all.Store` (section 3.5) |
 
 ## 11. Uninstall
 
@@ -613,7 +641,7 @@ of installation:
 
 ## 13. Support
 
-Contact 18th DigiTech support at [support email] with:
+Contact 18th DigiTech support at [support@18dapps.com](mailto:support@18dapps.com) with:
 
 - SaaS or PaaS, and the Commerce version
 - The app version (shown on the app card in App Management)

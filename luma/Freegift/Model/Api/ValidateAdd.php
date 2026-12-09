@@ -94,6 +94,9 @@ class ValidateAdd
             'ruleId' => (string) ($response['ruleId'] ?? $ruleId),
             'cartId' => (string) ($response['cartId'] ?? $cartId),
             'items' => $items,
+            // Partial success: the gift is in the cart, but App Builder could not record it,
+            // so its item-prices webhook will not price the line at zero.
+            'warning' => $success ? trim((string) ($response['warning'] ?? '')) : '',
         ];
     }
 

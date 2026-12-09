@@ -199,6 +199,9 @@ async function validateAddFreeGift({ cartId, ruleId, selectedSku }) {
     return {
       approved: true,
       sku: inner.selectedSku || inner.gift?.sku || selectedSku,
+      // Set when the gift was added but could not be marked as free, so the price
+      // webhook may not zero it. The add itself still succeeded.
+      warning: (typeof body?.warning === 'string' && body.warning) || null,
     };
   } catch (err) {
     return { approved: false, error: err?.message || 'Validation request error' };
@@ -385,6 +388,37 @@ function hideCartLoader() {
   if (loaderCount === 0) {
     cartLoaderTargets().forEach((el) => el.classList.remove(LOADER));
   }
+}
+
+/* ----------------------------------------------------------------------------
+ * Gift warning notice
+ *
+ * Shown when validate-add added the gift but reports a `warning`. The popup has
+ * closed by then and the cart re-renders its own markup, so the notice lives on
+ * document.body and stays until the shopper dismisses it.
+ * ------------------------------------------------------------------------- */
+
+function showGiftWarning(message) {
+  document.querySelector('.free-gift-notice')?.remove();
+
+  const notice = document.createElement('div');
+  notice.className = 'free-gift-notice';
+  notice.setAttribute('role', 'alert');
+
+  const text = document.createElement('p');
+  text.className = 'free-gift-notice__text';
+  text.textContent = message;
+
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'free-gift-notice__close';
+  close.setAttribute('aria-label', 'Dismiss');
+  close.textContent = '×';
+  close.addEventListener('click', () => notice.remove());
+
+  notice.appendChild(text);
+  notice.appendChild(close);
+  document.body.appendChild(notice);
 }
 
 /* ----------------------------------------------------------------------------
@@ -609,6 +643,11 @@ async function handleConfirm(sku) {
     await reloadCartForGift({ expectedSku: approval.sku || sku, beforeCount });
   } finally {
     hideCartLoader();
+  }
+
+  if (approval.warning) {
+    console.warn('[free-gift] gift added but not recorded:', approval.warning);
+    showGiftWarning(approval.warning);
   }
 
   // If entitlement remains, the refreshed cart carries a new signature, so the

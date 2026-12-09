@@ -289,3 +289,41 @@
   background-color: #e7f5e9;
   border-radius: 999px;
 }
+
+/* Shown when a gift was added but could not be marked as free (validate-add
+ * `warning`). Pinned to the viewport so it is seen on the cart page and with the
+ * mini-cart open alike. */
+.free-gift-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(560px, calc(100vw - 32px));
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #6b4a00;
+  background-color: #fff4d6;
+  border: 1px solid #f0d58c;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+
+.free-gift-notice__text {
+  flex: 1;
+  margin: 0;
+}
+
+.free-gift-notice__close {
+  flex: none;
+  padding: 0 4px;
+  font-size: 20px;
+  line-height: 1;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
