@@ -81,9 +81,10 @@ class ValidateAdd
                 $quoteId,
                 $selectedSku,
                 $this->getAddedQty($items, $selectedSku),
-                $this->getItemIds($items),
+                $this->getItemQtys($items),
                 $this->getOptionIds($items),
-                (string) ($response['ruleId'] ?? $ruleId)
+                (string) ($response['ruleId'] ?? $ruleId),
+                is_array($response['conditions'] ?? null) ? $response['conditions'] : []
             );
         }
 
@@ -115,24 +116,25 @@ class ValidateAdd
     }
 
     /**
-     * Quote item ids of the lines that were added - these are the lines to price at zero.
+     * The lines that were added - these are the lines to price at zero - and the units
+     * granted on each.
      *
      * @param array<int, mixed> $items
-     * @return int[]
+     * @return array<int, int> quote item id => qty
      */
-    private function getItemIds(array $items): array
+    private function getItemQtys(array $items): array
     {
-        $itemIds = [];
+        $itemQtys = [];
 
         foreach ($items as $item) {
             $itemId = is_array($item) ? (int) ($item['itemId'] ?? 0) : 0;
 
             if ($itemId > 0) {
-                $itemIds[] = $itemId;
+                $itemQtys[$itemId] = ($itemQtys[$itemId] ?? 0) + max(1, (int) ($item['quantity'] ?? 1));
             }
         }
 
-        return $itemIds;
+        return $itemQtys;
     }
 
     /**
