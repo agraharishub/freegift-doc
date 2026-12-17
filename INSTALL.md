@@ -15,13 +15,17 @@ Commerce webhook.
 |                            | SaaS (Adobe Commerce as a Cloud Service) | PaaS (Adobe Commerce 2.4.5 or later)                            |
 | -------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
 | Authentication to Commerce | Adobe IMS, set up automatically          | Adobe IMS, or a Commerce Integration (OAuth 1.0a), section 3.3  |
-| Storefront                 | Edge Delivery Services (EDS)             | Luma, EDS or headless                                           |
+| Storefront                 | Edge Delivery Services (EDS)             | Luma (2.4.7 or later), EDS or headless                          |
 
 ## 2. Prerequisites
 
 ### 2.1 System Requirements
 
 - Adobe Commerce as a Cloud Service (SaaS), or Adobe Commerce 2.4.5 or later (PaaS), with App Management
+- PaaS minimum version by storefront:
+  - EDS or headless: Adobe Commerce 2.4.5 or later, PHP 8.1 or later
+  - Luma: Adobe Commerce 2.4.7 or later, PHP 8.1 to 8.4. The `Eighteentec_Freegift` module needs the newer version
+- PaaS: the Adobe Commerce Webhooks and out-of-process totals collector modules (section 2.4). SaaS includes both
 - App Management is included on SaaS and on PaaS 2.4.8 and later. On PaaS 2.4.5 to 2.4.7 only, install Admin UI SDK
   4.2.0 or later (`magento/commerce-backend-sdk`). Version 4.2.0 or later is required for the **Apps → FreeGift
   Engine** Admin menu. App Management adds the menu when the app is installed.
@@ -66,6 +70,60 @@ freegift-doc/
 
 Copy the folder and its contents, not the parent folder. Do not copy `luma/` into an EDS repository or `blocks/` into Magento. Each storefront requires only its own folder.
 
+### 2.4 Install the Commerce Modules (PaaS Only)
+
+Skip this section on SaaS. The price webhook needs two Adobe modules. Without them, gifts are charged their normal price.
+Install them before section 3, because the **Webhooks** settings in section 3.1 come from the first one.
+
+First check whether they are already there. From the Magento root:
+
+```bash
+bin/magento module:status Magento_AdobeCommerceWebhooks
+composer show magento/module-out-of-process-totals-collector
+```
+
+If the first is enabled and the second shows a version, go to section 3. Otherwise, as the file-system owner:
+
+1. **Add the modules:**
+
+```bash
+composer require magento/commerce-webhooks=^1.0 --no-update
+composer update
+composer require magento/module-out-of-process-totals-collector --with-dependencies
+```
+
+2. **Enable them.** On-premises:
+
+```bash
+bin/magento module:enable --all
+bin/magento webhooks:generate:module
+bin/magento module:enable Magento_AdobeCommerceWebhookPlugins
+bin/magento setup:upgrade
+bin/magento setup:di:compile
+bin/magento cache:flush
+```
+
+   `module:enable --all` also turns on modules you disabled on purpose. Disable those again before `setup:upgrade`.
+
+   On Adobe Commerce on Cloud, run `bin/magento module:enable --all` locally, use `ece-tools` 2002.1.16 or later, and
+   add this to `.magento.env.yaml`. Then commit it with `composer.json`, `composer.lock` and `app/etc/config.php`, and
+   push:
+
+```yaml
+stage:
+  global:
+    ENABLE_WEBHOOKS: true
+```
+
+3. **Check** that the totals collector method is available. The command must return at least one line:
+
+```bash
+bin/magento webhooks:list:all | grep totals_collector
+```
+
+Adobe's own instructions: [Install Adobe Commerce Webhooks](https://developer.adobe.com/commerce/extensibility/webhooks/installation/)
+and [Install the totals collector module](https://developer.adobe.com/commerce/extensibility/starter-kit/checkout/totals-collector-install).
+
 ## 3. Prepare Credentials
 
 Have these ready before you install.
@@ -74,7 +132,8 @@ Have these ready before you install.
 
 Commerce signs every webhook call. The app uses this key to check that price requests really come from your store.
 
-1. Commerce Admin → **Stores → Settings → Configuration → Adobe Services → Webhooks**
+1. Commerce Admin → **Stores → Settings → Configuration → Adobe Services → Webhooks**. On PaaS, if **Webhooks** is
+   missing, complete section 2.4 first
 2. Under **Digital Signature Configuration**, set it to **Enabled**. If no key exists, click **Regenerate key pair**
 3. Click **Save Config**
 4. Copy the entire **Public Key**, including the `-----BEGIN PUBLIC KEY-----` and `-----END PUBLIC KEY-----` lines.
@@ -144,9 +203,10 @@ A wrong code makes Commerce answer _Requested store is not found_, or makes rule
 
 ## 4. Quick Start Installation
 
-1. Acquire the Free Gift Engine app from Adobe Exchange and deploy it with the webhook key and database region and base url for pass  `https://(your-domain)/` and for SaaS `https://(region).api.commerce.adobe.com/[tenant-id]/`
-   (sections 3 and 5.1)
-2. In Commerce Admin → **Apps → App Management**, associate, configure and install the app (sections 5.2 to 5.4)
+1. Acquire the Free Gift Engine app from Adobe Exchange and deploy it with the webhook key, database region and store view
+   code (sections 3 and 5.1). On PaaS, install the Commerce modules from section 2.4 first
+2. In Commerce Admin → **Apps → App Management**, associate, configure and install the app (sections 5.2 to 5.4). The
+   Commerce API Base URL (section 3.2) is entered here, under **Configure**
 3. Copy the endpoint URLs and register the price webhook (section 6):
    - EDS or headless: create the webhook subscription by hand (section 6.2)
    - Luma (PaaS): do **not** create it. The `Eighteentec_Freegift` module registers it in step 4
@@ -392,15 +452,15 @@ Preview at `https://<branch>--<repo>--<owner>.aem.page/cart`, then publish to `.
 For Adobe Commerce 2.4.7 or later with PHP 8.1 to 8.4. The module shows the gift popup on Luma, calls the app from the
 server, registers the price webhook and prices the gift line at 0.
 
-**Before you start**, check that the Adobe Commerce Webhooks module is installed and exposes the totals collector
-method. The module's `etc/webhooks.xml` depends on it:
+**Before you start**, check that the Adobe Commerce Webhooks and totals collector modules from section 2.4 are
+installed. The module's `etc/webhooks.xml` depends on it:
 
 ```bash
 bin/magento module:status Magento_AdobeCommerceWebhooks
 bin/magento webhooks:list:all | grep totals_collector
 ```
 
-If either command returns nothing, install Adobe Commerce Webhooks first. Without it, gifts are added at full price.
+If either command returns nothing, complete section 2.4 first. Without these modules, gifts are added at full price.
 
 1. **Copy the module.** The Magento module name is `Eighteentec_Freegift`, so it must sit in
    `app/code/Eighteentec/Freegift/`. Copy the **contents** of `luma/Freegift/` there:
@@ -597,7 +657,7 @@ Problems are grouped in installation order.
 | App (5)               | Install fails: `Database provisioning timed out`                                         | Click **Retry Installation**. The first set-up can take longer                                      |
 | App (5)               | `COMMERCE_BASE_URL is not set in the business configuration`                             | Complete section 5.3                                                                                |
 | App (5)               | `COMMERCE_BASE_URL is missing the tenant id`                                             | The SaaS URL must end in `/[tenant-id]/`                                                            |
-| Webhook (6)           | Gift added at full price                                                                 | EDS or headless: the webhook is missing or inactive (section 6.2). Luma: see the module rows below. Or the public key is wrong or was regenerated (section 3.1) |
+| Webhook (6)           | Gift added at full price                                                                 | EDS or headless: the webhook is missing or inactive (section 6.2). Luma: see the module rows below. Or the public key is wrong or was regenerated (section 3.1). PaaS: the Commerce modules are missing (section 2.4) |
 | Webhook (6)           | Checkout shows _Could not apply the free gift price._                                    | Commerce could not reach the price webhook. Check the URL against section 6.1                       |
 | Storefront (7.1)      | EDS: console error `Failed to fetch dynamically imported module …/commerce-free-gift.js` | The block is not at `blocks/commerce-free-gift/` in the storefront repository, or not pushed (section 7.1) |
 | Storefront (7.1)      | EDS: no gift picker; console says URL not configured                                     | The `free-gift` keys are missing or in the wrong place (section 7.1 step 3)                         |
