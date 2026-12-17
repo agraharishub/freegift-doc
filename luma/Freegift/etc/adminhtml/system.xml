@@ -32,7 +32,7 @@
                 <field id="debug" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Debug Logging</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                    <comment>Logs request/response payloads to var/log/eighteentec_freegift.log and sets "debug": true in the totals-collector payload.</comment>
+                    <comment>Logs request/response payloads to var/log/eighteentec_freegift.log, with customer tokens and cart ids masked, and sets "debug": true in the totals-collector payload.</comment>
                     <depends><field id="enabled">1</field></depends>
                 </field>
             </group>

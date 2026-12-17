@@ -19,6 +19,12 @@ use Magento\Framework\Serialize\Serializer\Json;
  */
 class Client
 {
+    /**
+     * Payload fields whose values are never logged: the customer's bearer token, and the
+     * masked cart id, which is all it takes to read or change a guest's cart.
+     */
+    private const SECRET_FIELDS = ['customertoken', 'cartId'];
+
     public function __construct(
         private readonly CurlFactory $curlFactory,
         private readonly Json $json,
@@ -44,7 +50,7 @@ class Client
         $debug = $this->config->isDebugEnabled($storeId);
 
         if ($debug) {
-            $this->logger->debug('Request', ['url' => $url, 'payload' => $body]);
+            $this->logger->debug('Request', ['url' => $url, 'payload' => $this->redact($body, $payload)]);
         }
 
         $curl = $this->curlFactory->create();
@@ -67,17 +73,37 @@ class Client
         $status = (int) $curl->getStatus();
         $responseBody = (string) $curl->getBody();
 
+        $loggedBody = $this->redact($responseBody, $payload);
+
         if ($debug) {
-            $this->logger->debug('Response', ['url' => $url, 'status' => $status, 'body' => $responseBody]);
+            $this->logger->debug('Response', ['url' => $url, 'status' => $status, 'body' => $loggedBody]);
         }
 
         if ($status < 200 || $status >= 300) {
-            $this->logger->error('Unexpected status', ['url' => $url, 'status' => $status, 'body' => $responseBody]);
+            $this->logger->error('Unexpected status', ['url' => $url, 'status' => $status, 'body' => $loggedBody]);
 
             throw new ApiException(__('The free gift service returned an unexpected response.'));
         }
 
         return $this->decode($responseBody);
+    }
+
+    /**
+     * The text as it may be logged. Masks by value, as a response can echo one anywhere.
+     *
+     * @param array<string, mixed> $payload the request payload
+     */
+    private function redact(string $text, array $payload): string
+    {
+        foreach (self::SECRET_FIELDS as $field) {
+            $secret = (string) ($payload[$field] ?? '');
+
+            if ($secret !== '') {
+                $text = str_replace($secret, '***', $text);
+            }
+        }
+
+        return $text;
     }
 
     /**
