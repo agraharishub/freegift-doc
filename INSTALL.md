@@ -78,7 +78,7 @@ Commerce signs every webhook call. The app uses this key to check that price req
 2. Under **Digital Signature Configuration**, set it to **Enabled**. If no key exists, click **Regenerate key pair**
 3. Click **Save Config**
 4. Copy the entire **Public Key**, including the `-----BEGIN PUBLIC KEY-----` and `-----END PUBLIC KEY-----` lines.
-   Surrounding double quotes (`" "`) are optional.
+   When you paste it, the key must be wrapped in double quotes (`" "`). The quotes are required.
 
 After purchase, find the app in Adobe Exchange under **Manage → App Builder Applications**. Click the app name to open
 its page, add a new environment, and paste the key into the **Commerce webhooks public key** field
